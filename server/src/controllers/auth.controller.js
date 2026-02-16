@@ -110,19 +110,43 @@ const logout = (req, res) => {
 // Update Profile
 const updateProfile = async (req, res) => {
   try {
-    const { profilePic } = req.body;
+    const { profilePic, fullName } = req.body;
     const userId = req.user._id;
 
-    if (!profilePic) {
-      return res.status(400).json({ message: 'Profile picture is required' });
+    // Case 1: No data provided
+    if (!profilePic && !fullName) {
+      return res.status(400).json({ message: 'Please provide profile picture or full name to update' });
     }
 
-    const uploadResponse = await cloudinary.uploader.upload(profilePic);
+    const updateData = {};
+
+    // Case 2: Update profile picture only
+    if (profilePic) {
+      try {
+        const uploadResponse = await cloudinary.uploader.upload(profilePic);
+        updateData.profilePic = uploadResponse.secure_url;
+      } catch (uploadError) {
+        return res.status(400).json({ message: 'Failed to upload image to Cloudinary' });
+      }
+    }
+
+    // Case 3: Update full name only (or both)
+    if (fullName) {
+      if (fullName.trim().length < 6) {
+        return res.status(400).json({ message: 'Full name must be at least 6 characters' });
+      }
+      updateData.fullName = fullName.trim();
+    }
+
     const updatedUser = await User.findByIdAndUpdate(
       userId,
-      { profilePic: uploadResponse.secure_url },
+      updateData,
       { new: true }
     ).select('-password');
+
+    if (!updatedUser) {
+      return res.status(404).json({ message: 'User not found' });
+    }
 
     res.status(200).json(updatedUser);
   } catch (error) {

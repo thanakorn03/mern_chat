@@ -1,26 +1,71 @@
 import { Toaster } from 'react-hot-toast';
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { useAuthStore } from './store/useAuthStore';
+import { useSocketStore } from './store/useSocketStore';
+import { useThemeStore } from './store/useThemeStore';
+import { useEffect } from 'react';
+import LoginPage from './pages/LoginPage';
+import SignUpPage from './pages/SignUpPage';
+import HomePage from './pages/HomePage';
+import ProfilePage from './pages/ProfilePage';
+import SettingsPage from './pages/SettingsPage';
 
 function App() {
-  return (
-    <>
-      <Toaster position="top-center" />
-      <div className="min-h-screen bg-gradient-to-br from-gray-900 via-green-900 to-emerald-900">
-        <div className="flex items-center justify-center h-screen">
-          <div className="text-center">
-            <h1 className="text-6xl font-bold text-white mb-4">
-              MERN Chat
-            </h1>
-            <p className="text-xl text-gray-300">
-              Real-time messaging application
-            </p>
-            <div className="mt-8 text-gray-400">
-              <p>Backend: http://localhost:3000</p>
-              <p>Frontend: http://localhost:5173</p>
-            </div>
-          </div>
-        </div>
+  const { authUser, checkAuth, isCheckingAuth } = useAuthStore();
+  const { connectSocket, disconnectSocket } = useSocketStore();
+  const { loadTheme, getThemeColors } = useThemeStore();
+
+  useEffect(() => {
+    checkAuth();
+    loadTheme();
+  }, []);
+
+  useEffect(() => {
+    if (authUser) {
+      connectSocket();
+    } else {
+      disconnectSocket();
+    }
+    return () => disconnectSocket();
+  }, [authUser]);
+
+  const themeColors = getThemeColors();
+  const primaryColor = themeColors[0];
+
+  if (isCheckingAuth) {
+    return (
+      <div className="min-h-screen bg-[#0f1419] flex items-center justify-center">
+        <div className="text-white">Loading...</div>
       </div>
-    </>
+    );
+  }
+
+  return (
+    <BrowserRouter>
+      <Toaster position="top-center" />
+      <Routes>
+        <Route 
+          path="/" 
+          element={authUser ? <HomePage /> : <Navigate to="/login" />} 
+        />
+        <Route 
+          path="/login" 
+          element={!authUser ? <LoginPage /> : <Navigate to="/" />} 
+        />
+        <Route 
+          path="/signup" 
+          element={!authUser ? <SignUpPage /> : <Navigate to="/" />} 
+        />
+        <Route 
+          path="/profile" 
+          element={authUser ? <ProfilePage /> : <Navigate to="/login" />} 
+        />
+        <Route 
+          path="/settings" 
+          element={authUser ? <SettingsPage /> : <Navigate to="/login" />} 
+        />
+      </Routes>
+    </BrowserRouter>
   );
 }
 

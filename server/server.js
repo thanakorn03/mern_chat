@@ -18,7 +18,7 @@ const Client_URL = process.env.Client_URL;
 
 // Middleware
 app.use(cors({
-  origin: Client_URL,
+  origin: [Client_URL, 'http://localhost:5174'],
   methods: ['GET', 'POST', 'PUT', 'DELETE'],
   allowedHeaders: ['Content-Type', 'Authorization', 'x-access-token'],
   credentials: true
