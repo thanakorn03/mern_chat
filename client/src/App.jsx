@@ -27,7 +27,7 @@ function App() {
       disconnectSocket();
     }
     return () => disconnectSocket();
-  }, [authUser]);
+  }, [authUser?._id]);
 
   const themeColors = getThemeColors();
   const primaryColor = themeColors[0];

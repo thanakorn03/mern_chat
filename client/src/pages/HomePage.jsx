@@ -1,27 +1,24 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { useAuthStore } from '../store/useAuthStore';
 import { useChatStore } from '../store/useChatStore';
 import { useSocketStore } from '../store/useSocketStore';
 import { useThemeStore } from '../store/useThemeStore';
-import { MessageSquare, Users, Send, Image as ImageIcon, X } from 'lucide-react';
+import { MessageSquare, Send, Image as ImageIcon, X } from 'lucide-react';
 import Navbar from '../components/Navbar';
+import Sidebar from '../components/Sidebar';
 
 const HomePage = () => {
-  const { authUser, checkAuth } = useAuthStore();
+  const { authUser } = useAuthStore();
   const { users, getUsers, messages, getMessages, sendMessage, selectedUser, setSelectedUser } = useChatStore();
   const { onlineUsers } = useSocketStore();
   const { primaryColor, bgColor, cardColor } = useThemeStore();
   const [text, setText] = useState('');
   const [imagePreview, setImagePreview] = useState(null);
+  const messagesContainerRef = useRef(null);
 
   useEffect(() => {
-    checkAuth();
     getUsers();
   }, []);
-
-  const isUserOnline = (userId) => onlineUsers.includes(userId);
-  const otherUsersOnline = onlineUsers.filter(id => id !== authUser?._id);
-  const onlineCount = otherUsersOnline.length;
 
   useEffect(() => {
     if (selectedUser) {
@@ -29,13 +26,20 @@ const HomePage = () => {
     }
   }, [selectedUser]);
 
+  // Auto scroll to bottom when messages change
+  useEffect(() => {
+    if (messagesContainerRef.current) {
+      messagesContainerRef.current.scrollTop = messagesContainerRef.current.scrollHeight;
+    }
+  }, [messages]);
+
   const handleSendMessage = async (e) => {
     e.preventDefault();
     if (!text.trim() && !imagePreview) return;
 
     await sendMessage({
       text: text.trim(),
-      image: imagePreview
+      file: imagePreview
     });
 
     setText('');
@@ -53,75 +57,26 @@ const HomePage = () => {
     };
   };
 
+  const isUserOnline = (userId) => onlineUsers.includes(userId);
+
   return (
-    <div className="min-h-screen flex flex-col" style={{ backgroundColor: bgColor }}>
+    <div className="h-screen flex flex-col" style={{ backgroundColor: bgColor }}>
       <Navbar />
 
       {/* Main Content */}
       <div className="flex-1 flex overflow-hidden">
-        {/* Sidebar - Contacts */}
-        <aside className="w-72 border-r border-[#2a3441] flex flex-col" style={{ backgroundColor: bgColor }}>
-          {/* Sidebar Header */}
-          <div className="p-4 pb-2">
-            <div className="flex items-center gap-2 text-gray-300 mb-3">
-              <Users className="w-4 h-4" />
-              <span className="text-sm font-medium">Contacts</span>
-            </div>
-            <div className="flex items-center gap-2 text-xs text-gray-500">
-              <span>Show online only</span>
-              <span style={{ color: primaryColor }}>({onlineCount} online)</span>
-            </div>
-          </div>
-          
-          {/* Contacts List */}
-          <div className="flex-1 overflow-y-auto px-2">
-            {users.length === 0 ? (
-              <div className="text-center text-gray-500 py-8 text-sm">
-                No users found
-              </div>
-            ) : (
-              users.map((user) => (
-                <button
-                  key={user._id}
-                  onClick={() => setSelectedUser(user)}
-                  className={`w-full flex items-center gap-3 p-3 rounded-lg transition-colors ${
-                    selectedUser?._id === user._id
-                      ? 'bg-[#2a3441]'
-                      : 'hover:bg-[#1a2332]'
-                  }`}
-                >
-                  <div className="relative">
-                    <div className="w-10 h-10 rounded-full bg-[#2a3441] flex items-center justify-center overflow-hidden">
-                      {user.profilePic ? (
-                        <img src={user.profilePic} alt={user.fullName} className="w-full h-full object-cover" />
-                      ) : (
-                        <span className="text-white text-sm font-medium">
-                          {user.fullName.charAt(0).toUpperCase()}
-                        </span>
-                      )}
-                    </div>
-                    {isUserOnline(user._id) && (
-                      <span className="absolute bottom-0 right-0 w-3 h-3 bg-green-500 border-2 border-[#0f1419] rounded-full"></span>
-                    )}
-                  </div>
-                  <div className="text-left">
-                    <p className="text-white text-sm font-medium">{user.fullName}</p>
-                    <p className={`text-xs ${isUserOnline(user._id) ? 'text-green-400' : 'text-gray-500'}`}>
-                      {isUserOnline(user._id) ? 'Online' : 'Offline'}
-                    </p>
-                  </div>
-                </button>
-              ))
-            )}
-          </div>
-        </aside>
+        <Sidebar 
+          users={users} 
+          selectedUser={selectedUser} 
+          setSelectedUser={setSelectedUser} 
+        />
 
         {/* Main Chat Area */}
         <main className="flex-1 flex flex-col" style={{ backgroundColor: cardColor }}>
           {selectedUser ? (
             <>
               {/* Chat Header */}
-              <div className="border-b border-[#2a3441] px-4 py-3 flex items-center gap-3" style={{ backgroundColor: bgColor }}>
+              <div className="border-b border-[#2a3441] px-4 py-3 flex items-center gap-3 flex-shrink-0" style={{ backgroundColor: bgColor }}>
                 <div className="w-10 h-10 rounded-full bg-[#2a3441] flex items-center justify-center overflow-hidden">
                   {selectedUser.profilePic ? (
                     <img src={selectedUser.profilePic} alt={selectedUser.fullName} className="w-full h-full object-cover" />
@@ -145,8 +100,12 @@ const HomePage = () => {
                 </button>
               </div>
 
-              {/* Messages */}
-              <div className="flex-1 overflow-y-auto p-4 space-y-4">
+              {/* Messages - Scrollable Area */}
+              <div 
+                ref={messagesContainerRef}
+                className="flex-1 overflow-y-auto p-4 space-y-4"
+                style={{ minHeight: 0 }}
+              >
                 {messages.length === 0 ? (
                   <div className="text-center text-gray-500 py-8">
                     No messages yet. Start a conversation!
@@ -167,9 +126,9 @@ const HomePage = () => {
                         }`}
                         style={msg.senderId === authUser._id ? { backgroundColor: primaryColor } : {}}
                       >
-                        {msg.image && (
+                        {msg.file && (
                           <img
-                            src={msg.image}
+                            src={msg.file}
                             alt="Message"
                             className="max-w-full rounded-lg mb-2"
                           />
@@ -188,7 +147,7 @@ const HomePage = () => {
               </div>
 
               {/* Input Area */}
-              <div className="border-t border-[#2a3441] p-4" style={{ backgroundColor: bgColor }}>
+              <div className="border-t border-[#2a3441] p-4 flex-shrink-0" style={{ backgroundColor: bgColor }}>
                 {imagePreview && (
                   <div className="mb-3 relative inline-block">
                     <img

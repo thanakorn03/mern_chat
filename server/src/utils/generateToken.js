@@ -8,7 +8,7 @@ const generateToken = (userId, res) => {
   res.cookie('jwt', token, {
     maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days in milliseconds
     httpOnly: true, // Prevent XSS attacks
-    sameSite: 'strict', // Prevent CSRF attacks
+    sameSite: process.env.NODE_ENV === 'development' ? 'lax' : 'strict', // Adjust for development
     secure: process.env.NODE_ENV !== 'development'
   });
 

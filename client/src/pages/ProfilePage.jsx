@@ -1,4 +1,4 @@
-import { useState, useRef } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { useAuthStore } from '../store/useAuthStore';
 import { useThemeStore } from '../store/useThemeStore';
 import { Camera, User, Mail, Loader2 } from 'lucide-react';
@@ -8,7 +8,15 @@ const ProfilePage = () => {
   const { authUser, isUpdatingProfile, updateProfile } = useAuthStore();
   const { primaryColor, bgColor, cardColor } = useThemeStore();
   const [selectedImg, setSelectedImg] = useState(null);
+  const [fullName, setFullName] = useState(authUser?.fullName || '');
   const fileInputRef = useRef(null);
+
+  // Update local state when authUser changes
+  useEffect(() => {
+    if (authUser?.fullName) {
+      setFullName(authUser.fullName);
+    }
+  }, [authUser?.fullName]);
 
   const handleImageUpload = async (e) => {
     const file = e.target.files[0];
@@ -89,9 +97,10 @@ const ProfilePage = () => {
               </label>
               <input
                 type="text"
-                value={authUser?.fullName || ''}
-                disabled
-                className="w-full px-4 py-3 bg-[#0f1419] border border-[#2a3441] rounded-lg text-white text-sm disabled:opacity-60"
+                value={fullName}
+                onChange={(e) => setFullName(e.target.value)}
+                className="w-full px-4 py-3 bg-[#0f1419] border border-[#2a3441] rounded-lg text-white text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                placeholder="Enter your full name"
               />
             </div>
 
@@ -107,6 +116,29 @@ const ProfilePage = () => {
                 className="w-full px-4 py-3 bg-[#0f1419] border border-[#2a3441] rounded-lg text-white text-sm disabled:opacity-60"
               />
             </div>
+          </div>
+
+          {/* Save Button */}
+          <div className="mt-8">
+            <button
+              onClick={async () => {
+                if (fullName.trim() !== authUser?.fullName) {
+                  await updateProfile({ fullName: fullName.trim() });
+                }
+              }}
+              disabled={isUpdatingProfile || fullName.trim() === authUser?.fullName || fullName.trim().length < 6}
+              className="w-full py-3 rounded-lg font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed hover:opacity-90"
+              style={{ backgroundColor: primaryColor }}
+            >
+              {isUpdatingProfile ? (
+                <span className="flex items-center justify-center gap-2">
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  Saving...
+                </span>
+              ) : (
+                'Save Changes'
+              )}
+            </button>
           </div>
 
           {/* Account Info */}

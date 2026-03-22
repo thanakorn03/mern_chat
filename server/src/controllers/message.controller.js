@@ -39,22 +39,21 @@ const getMessages = async (req, res) => {
 // Send message
 const sendMessage = async (req, res) => {
   try {
-    const { text, image } = req.body;
+    const { text, file } = req.body;
     const { id: receiverId } = req.params;
     const senderId = req.user._id;
 
-    let imageUrl;
-    if (image) {
-      // Upload base64 image to cloudinary
-      const uploadResponse = await cloudinary.uploader.upload(image);
-      imageUrl = uploadResponse.secure_url;
+    let fileUrl;
+    if (file) {
+      // Upload base64 file to cloudinary
+      const uploadResponse = await cloudinary.uploader.upload(file);
+      fileUrl = uploadResponse.secure_url;
     }
-
     const newMessage = new Message({
       senderId,
       receiverId,
       text,
-      image: imageUrl
+      file: fileUrl
     });
 
     await newMessage.save();

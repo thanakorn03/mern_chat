@@ -8,18 +8,7 @@ export const useAuthStore = create((set, get) => ({
   isLoggingIn: false,
   isUpdatingProfile: false,
   isCheckingAuth: true,
-
-  checkAuth: async () => {
-    try {
-      const res = await axiosInstance.get('/auth/check');
-      set({ authUser: res.data });
-    } catch (error) {
-      console.log('Error in checkAuth:', error);
-      set({ authUser: null });
-    } finally {
-      set({ isCheckingAuth: false });
-    }
-  },
+  onlineUsers: [],
 
   signup: async (data) => {
     set({ isSigningUp: true });
@@ -67,6 +56,19 @@ export const useAuthStore = create((set, get) => ({
       toast.error(error.response?.data?.message || 'Update failed');
     } finally {
       set({ isUpdatingProfile: false });
+    }
+  },
+
+  checkAuth: async () => {
+    set({ isCheckingAuth: true });
+    try {
+      const res = await axiosInstance.get('/auth/check');
+      set({ authUser: res.data });
+    } catch (error) {
+      console.log('Error in checkAuth:', error);
+      set({ authUser: null });
+    } finally {
+      set({ isCheckingAuth: false });
     }
   }
 }));
